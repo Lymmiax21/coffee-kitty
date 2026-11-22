@@ -1,9 +1,11 @@
 package de.seuhd.campuscoffee.domain.implementation
 
 import de.seuhd.campuscoffee.domain.exceptions.ValidationException
+import de.seuhd.campuscoffee.domain.model.Balance
 import de.seuhd.campuscoffee.domain.model.CoffeeConsumption
 import de.seuhd.campuscoffee.domain.model.User
 import de.seuhd.campuscoffee.domain.ports.api.UserService
+import de.seuhd.campuscoffee.domain.ports.data.BalanceDataService
 import de.seuhd.campuscoffee.domain.ports.data.CoffeeConsumptionDataService
 import de.seuhd.campuscoffee.domain.ports.data.UserDataService
 import org.springframework.stereotype.Service
@@ -18,7 +20,8 @@ import java.util.UUID
 @Service
 class UserServiceImpl(
     private val userDataService: UserDataService,
-    private val coffeeConsumptionDataService: CoffeeConsumptionDataService
+    private val coffeeConsumptionDataService: CoffeeConsumptionDataService,
+    private val balanceDataService: BalanceDataService
 ) : UserService {
     override fun getAll(): List<User> = userDataService.getAll()
 
@@ -41,6 +44,7 @@ class UserServiceImpl(
             )
         // create the consumption after the user, because coffee_consumptions.user_id must reference a stored user
         coffeeConsumptionDataService.upsert(CoffeeConsumption(user = created, count = 0))
+        balanceDataService.upsert(Balance(user = created, amountInCents = 0))
         return created
     }
 

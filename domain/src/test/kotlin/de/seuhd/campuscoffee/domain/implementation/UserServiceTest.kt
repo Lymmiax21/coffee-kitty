@@ -2,8 +2,10 @@ package de.seuhd.campuscoffee.domain.implementation
 
 import de.seuhd.campuscoffee.domain.exceptions.NotFoundException
 import de.seuhd.campuscoffee.domain.exceptions.ValidationException
+import de.seuhd.campuscoffee.domain.model.Balance
 import de.seuhd.campuscoffee.domain.model.CoffeeConsumption
 import de.seuhd.campuscoffee.domain.model.User
+import de.seuhd.campuscoffee.domain.ports.data.BalanceDataService
 import de.seuhd.campuscoffee.domain.ports.data.CoffeeConsumptionDataService
 import de.seuhd.campuscoffee.domain.ports.data.UserDataService
 import org.assertj.core.api.Assertions.assertThat
@@ -29,7 +31,8 @@ import kotlin.reflect.jvm.javaMethod
 class UserServiceTest {
     private val userDataService: UserDataService = mock()
     private val coffeeConsumptionDataService: CoffeeConsumptionDataService = mock()
-    private val service = UserServiceImpl(userDataService, coffeeConsumptionDataService)
+    private val balanceDataService: BalanceDataService = mock()
+    private val service = UserServiceImpl(userDataService, coffeeConsumptionDataService, balanceDataService)
 
     private val userId: UUID = UUID(0L, 1L)
     private val createdId: UUID = UUID(0L, 2L)
@@ -56,12 +59,14 @@ class UserServiceTest {
     private fun stubUpserts() {
         whenever(userDataService.upsert(any())).thenAnswer { (it.arguments[0] as User).copy(id = createdId) }
         whenever(coffeeConsumptionDataService.upsert(any())).thenAnswer { it.arguments[0] as CoffeeConsumption }
+        whenever(balanceDataService.upsert(any())).thenAnswer { it.arguments[0] as Balance }
     }
 
     /** Asserts that neither data port stored anything. */
     private fun verifyNothingStored() {
         verify(userDataService, never()).upsert(any())
         verify(coffeeConsumptionDataService, never()).upsert(any())
+        verify(balanceDataService, never()).upsert(any())
     }
 
     @Test
@@ -98,9 +103,10 @@ class UserServiceTest {
 
         assertThat(created.id).isEqualTo(createdId)
         assertThat(created.emailAddress).isEqualTo("fresh@se.de")
-        inOrder(userDataService, coffeeConsumptionDataService) {
+        inOrder(userDataService, coffeeConsumptionDataService, balanceDataService) {
             verify(userDataService).upsert(newUser(emailAddress = "fresh@se.de"))
             verify(coffeeConsumptionDataService).upsert(CoffeeConsumption(user = created, count = 0))
+            verify(balanceDataService).upsert(Balance(user = created, amountInCents = 0))
         }
     }
 
